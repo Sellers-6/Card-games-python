@@ -1,6 +1,7 @@
 from tkinter import *
 
 window = Tk() # Parent window for whole game
+window.geometry("1920x1080")
 
 ### Image Declaration ###
 
@@ -22,6 +23,12 @@ mImageX = PhotoImage(file='images//miséreX.png')
 qImageX = PhotoImage(file='images//queensX.png') 
 kImageX = PhotoImage(file='images//kingOfHeartsX.png')
 congratulatoryImage = PhotoImage(file='images//congratulatoryImage.png')
+backgroundImage = PhotoImage(file='images//background.png')
+
+# Background image
+backgroundLabel = Label(window, image=backgroundImage)
+backgroundLabel.place(x=0, y=0, relwidth=1, relheight=1)
+
 
 def chooseGame():
 
