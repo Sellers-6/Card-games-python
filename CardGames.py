@@ -1,4 +1,7 @@
 from tkinter import *
+import pandas as pd
+import os
+from datetime import datetime
 
 window = Tk() # Parent window for whole game
 window.geometry("1920x1080")
@@ -24,6 +27,8 @@ qImageX = PhotoImage(file='images//queensX.png')
 kImageX = PhotoImage(file='images//kingOfHeartsX.png')
 congratulatoryImage = PhotoImage(file='images//congratulatoryImage.png')
 backgroundImage = PhotoImage(file='images//background.png')
+checked = PhotoImage(file="images//checked.png")
+unchecked = PhotoImage(file="images//unchecked.png")
 
 # Background image
 backgroundLabel = Label(window, image=backgroundImage)
@@ -53,15 +58,18 @@ def chooseGame():
         else:
             print("Error in startGame function") # Should never print
 
-    gameChoice = Frame(window, bg = "green") # Parent frame for chooseGame menu
+    gameChoice = Frame(window, bg="#6aa5f8", bd=3, relief="ridge") # Parent frame for chooseGame menu
 
-    gameChoiceLabel = Label(gameChoice, text = "Choose the game you would like to play:", font = ("Calibri", 20, "bold"))
+    gameChoiceLabel = Label(gameChoice, text = "Choose the game you would like to play:", font = ("Calibri", 20, "bold"), bg="#2596be", bd=3, relief="ridge")
 
     confirmGameChoiceButton = Button(gameChoice, 
                                     text = "Choose a game", 
                                     fg = "grey", 
                                     state = "disabled", 
-                                    command = lambda: startGame(game))
+                                    command = lambda: startGame(game), 
+                                    bg="#f45151", 
+                                    bd=3, 
+                                    relief="ridge")
 
     ### Game buttons ###
 
@@ -110,37 +118,37 @@ def barbuNameEntry(): # First Barbu Function
             barbuNameFrame.destroy()
             barbuGame()
 
-    barbuNameFrame = Frame(window, bg = "#320046") # Parent frame for name entry screen
+    barbuNameFrame = Frame(window, bg="#2596be", bd=3, relief="ridge") # Parent frame for name entry screen
 
-    namesLabel = Label(barbuNameFrame, text = "Enter the player names:", font = ("Calibri", 20, "bold"), bg = "#FFAA00")
+    namesLabel = Label(barbuNameFrame, text = "Enter the player names:", font = ("Calibri", 20, "bold"), bg="#ae7de0", bd=3, relief="ridge")
 
-    submitNamesButton = Button(barbuNameFrame, text = "Submit names", font = ('Arial', 20), command = lambda: submitNames())
+    submitNamesButton = Button(barbuNameFrame, text = "Submit names", font = ('Arial', 20), bg="#ae7de0", bd=3, relief="ridge", command = lambda: submitNames())
     
-    player1NameFrame = Frame(barbuNameFrame)
-    player2NameFrame = Frame(barbuNameFrame)
-    player3NameFrame = Frame(barbuNameFrame)
-    player4NameFrame = Frame(barbuNameFrame)
+    player1NameFrame = Frame(barbuNameFrame, bg="#ae7de0", bd=3, relief="ridge")
+    player2NameFrame = Frame(barbuNameFrame, bg="#ae7de0", bd=3, relief="ridge")
+    player3NameFrame = Frame(barbuNameFrame, bg="#ae7de0", bd=3, relief="ridge")
+    player4NameFrame = Frame(barbuNameFrame, bg="#ae7de0", bd=3, relief="ridge")
 
     player1Label = Label(player1NameFrame)
-    player1Label.config(text = "First Barbu", font = ('Arial', 20), bd = 5)
+    player1Label.config(text = "First Barbu", font = ('Arial', 20), bg="#ae7de0", bd=3, relief="ridge" )
 
     player1Entry = Entry(player1NameFrame)
     player1Entry.config(font = ('Arial', 20), bg = 'lightgrey', fg = 'black', bd = 5)
 
     player2Label = Label(player2NameFrame)
-    player2Label.config(text = "Second Barbu", font = ('Arial', 20), bd = 5)
-    
+    player2Label.config(text = "Second Barbu", font = ('Arial', 20), bg="#ae7de0", bd=3, relief="ridge")
+
     player2Entry = Entry(player2NameFrame)
     player2Entry.config(font = ('Arial', 20), bg = 'lightgrey', fg = 'black', bd = 5)
 
     player3Label = Label(player3NameFrame)
-    player3Label.config(text = "Third Barbu", font = ('Arial', 20), bd = 5)
+    player3Label.config(text = "Third Barbu", font = ('Arial', 20), bg="#ae7de0", bd=3, relief="ridge")
 
     player3Entry = Entry(player3NameFrame)
     player3Entry.config(font = ('Arial', 20), bg = 'lightgrey', fg = 'black', bd = 5)
 
     player4Label = Label(player4NameFrame)
-    player4Label.config(text = "Fourth Barbu", font = ('Arial', 20), bd = 5)
+    player4Label.config(text = "Fourth Barbu", font = ('Arial', 20), bg="#ae7de0", bd=3, relief="ridge")
 
     player4Entry = Entry(player4NameFrame)
     player4Entry.config(font = ('Arial', 20), bg = 'lightgrey', fg = 'black', bd = 5)    
@@ -240,6 +248,8 @@ def barbuGame(): # Second Barbu Function
             roundsRemaining -= 1 
         if barbu.remainingRounds == []:
             if barbuIndex == 3:
+                ### End of the Barbu game, need to find the winner, display the congratulations screen, and store the game data in the csv file ###
+                writeGameData()
                 endBarbuGame()
             else:
                 barbuIndex += 1
@@ -252,6 +262,8 @@ def barbuGame(): # Second Barbu Function
             roundChoice.pack(side = LEFT)
 
     def doublingBids():
+        currentRoundLabel.config(text = "Current round: " + currentRound) # Displays the current round
+
         roundChoice.pack_forget() # Hides the round choice frame
 
         resetDoublingCheckbuttons((barbuIndex + 1) % 4) # Starts the doubling with the player to the left of the Barbu (to the right in terms of the scoreboard)
@@ -276,9 +288,6 @@ def barbuGame(): # Second Barbu Function
             if doubles [3][barbuIndex] == 1:
                 playerObjects[3].doubles += 1
 
-            # If I want to save doubling records, do so here!
-            # doublesHistory.append(doubles) <- something like this
-
             scoringFunction()
         
         doubles[doublerIndex] = [p1Double.get(), p2Double.get(), p3Double.get(), p4Double.get()]
@@ -296,23 +305,23 @@ def barbuGame(): # Second Barbu Function
         doubles[barbuIndex] = [0, 0, 0, 0]
 
         if doubles[0][barbuIndex] == 0:
-            p1DoubleCheckbutton.config(state = DISABLED)
+            p1DoubleCheckbutton.config(state = DISABLED, indicatoron=False, compound = "bottom", image=unchecked, selectimage=checked)
         if doubles[1][barbuIndex] == 0:
-            p2DoubleCheckbutton.config(state = DISABLED)
+            p2DoubleCheckbutton.config(state = DISABLED, indicatoron=False, compound = "bottom", image=unchecked, selectimage=checked)
         if doubles[2][barbuIndex] == 0:
-            p3DoubleCheckbutton.config(state = DISABLED)
+            p3DoubleCheckbutton.config(state = DISABLED, indicatoron=False, compound = "bottom", image=unchecked, selectimage=checked)
         if doubles[3][barbuIndex] == 0:
-            p4DoubleCheckbutton.config(state = DISABLED)
+            p4DoubleCheckbutton.config(state = DISABLED, indicatoron=False, compound = "bottom", image=unchecked, selectimage=checked)
 
     def resetDoublingCheckbuttons(doublerIndex):
         p1Double.set(0)
         p2Double.set(0)
         p3Double.set(0)
         p4Double.set(0)
-        p1DoubleCheckbutton.config(state = ACTIVE)
-        p2DoubleCheckbutton.config(state = ACTIVE)
-        p3DoubleCheckbutton.config(state = ACTIVE)
-        p4DoubleCheckbutton.config(state = ACTIVE)
+        p1DoubleCheckbutton.config(state = ACTIVE, indicatoron=False, compound = "bottom", image=unchecked, selectimage=checked)
+        p2DoubleCheckbutton.config(state = ACTIVE, indicatoron=False, compound = "bottom", image=unchecked, selectimage=checked)
+        p3DoubleCheckbutton.config(state = ACTIVE, indicatoron=False, compound = "bottom", image=unchecked, selectimage=checked)
+        p4DoubleCheckbutton.config(state = ACTIVE, indicatoron=False, compound = "bottom", image=unchecked, selectimage=checked)
         if doublerIndex == 0:
             p1DoubleCheckbutton.config(state = DISABLED)
         elif doublerIndex == 1:
@@ -580,6 +589,8 @@ def barbuGame(): # Second Barbu Function
         playerScoreLabels[2].config(text = playerObjects[2].score)
         playerScoreLabels[3].config(text = playerObjects[3].score)
 
+        storeGameData(tempScores)
+
     def uncheckFinalButtons(playerIndex):
         global p1Final, p2Final, p3Final, p4Final
         
@@ -640,6 +651,13 @@ def barbuGame(): # Second Barbu Function
             p2King.set(0)
             p3King.set(0)
 
+    def findWinnerIndex():
+        winner = playerObjects[0]
+        for player in playerObjects:
+            if player.score > winner.score:
+                winner = player
+        return playerObjects.index(winner)
+
     def endBarbuGame():
         endBarbuGameFrame.pack(side = BOTTOM)
 
@@ -647,12 +665,76 @@ def barbuGame(): # Second Barbu Function
         barbuGameFrame.destroy()
         chooseGame()
 
+    def storeGameData(tempScores):
+        p1RoundScores.append(tempScores[0])
+        p2RoundScores.append(tempScores[1])
+        p3RoundScores.append(tempScores[2])
+        p4RoundScores.append(tempScores[3])
+        p1Scores.append(playerObjects[0].score)
+        p2Scores.append(playerObjects[1].score)
+        p3Scores.append(playerObjects[2].score)
+        p4Scores.append(playerObjects[3].score)
+        p1Doubles.append(doubles[0])
+        p2Doubles.append(doubles[1])
+        p3Doubles.append(doubles[2])
+        p4Doubles.append(doubles[3])
+        roundHistory.append(currentRound)
+
+
+    def writeGameData():
+        # Build a dictionary for this game
+        data = {
+            "Timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            "Player1": p1Name,
+            "Player2": p2Name,
+            "Player3": p3Name,
+            "Player4": p4Name,
+            "Player1Score": [str(score) for score in p1Scores],
+            "Player2Score": [str(score) for score in p2Scores],
+            "Player3Score": [str(score) for score in p3Scores],
+            "Player4Score": [str(score) for score in p4Scores],
+            "Player1RoundScores": [str(score) for score in p1RoundScores],
+            "Player2RoundScores": [str(score) for score in p2RoundScores],
+            "Player3RoundScores": [str(score) for score in p3RoundScores],
+            "Player4RoundScores": [str(score) for score in p4RoundScores],
+            "Player1Doubles": [str(d) for d in p1Doubles],
+            "Player2Doubles": [str(d) for d in p2Doubles],
+            "Player3Doubles": [str(d) for d in p3Doubles],
+            "Player4Doubles": [str(d) for d in p4Doubles],
+            "RoundHistory": [str(r) for r in roundHistory],
+        }
+
+        # Convert to DataFrame
+        df = pd.DataFrame([data])
+
+        # Append to CSV if exists, otherwise create
+        file_path = "barbuGameData.csv"
+        if os.path.exists(file_path):
+            df.to_csv(file_path, mode='a', index=False, header=False)
+        else:
+            df.to_csv(file_path, index=False)
+
+    ### Arrays for storing scores and doubles history ###
+
+    p1RoundScores = []
+    p2RoundScores = []
+    p3RoundScores = []
+    p4RoundScores = []
+    p1Scores = []
+    p2Scores = []
+    p3Scores = []
+    p4Scores = []
+    p1Doubles = []
+    p2Doubles = []
+    p3Doubles = []
+    p4Doubles = []
+    roundHistory = []
 
     ### Frames ###
 
     # Level 1
 
-    barbuGameFrame = Frame(window, bg = "purple") # Parent frame for barbuGame function
+    barbuGameFrame = Frame(window) # Parent frame for barbuGame function
 
     # Level 2
 
@@ -740,8 +822,8 @@ def barbuGame(): # Second Barbu Function
 
         playerFrame = Frame(scoreboardFrame)
 
-        nameLabel = Label(playerFrame, text = player.name, font = ("Aptos", 20, "bold"), fg = "black")
-        scoreLabel = Label(playerFrame, text = player.score)
+        nameLabel = Label(playerFrame, text = player.name, font = ("Aptos", 30, "bold"), fg = "black")
+        scoreLabel = Label(playerFrame, text = player.score, font = ("Aptos", 30, "bold"), fg = "black")
 
         playerNameLabels.append(nameLabel)
         playerScoreLabels.append(scoreLabel)
@@ -758,9 +840,9 @@ def barbuGame(): # Second Barbu Function
 
     ### Round selection widgets ### 
 
-    startBarbuRoundButton = Button(barbuSplashFrame, text = "Start Barbu round for " + players[barbuIndex], command = lambda: roundSelect(playerObjects[barbuIndex]))
+    startBarbuRoundButton = Button(barbuSplashFrame, text = "Start Barbu round for " + players[barbuIndex], font = ("Aptos", 30), fg = "black", command = lambda: roundSelect(playerObjects[barbuIndex]))
 
-    remainingChoicesLabel = Label(upperChoicesFrame, text = "Player " + players[barbuIndex] + ", choose a round from the remaining options:", font = ("Aptos", 20, "bold"), fg = "black")
+    remainingChoicesLabel = Label(upperChoicesFrame, text = "Player " + players[barbuIndex] + ", choose a round from the remaining options:", font = ("Aptos", 30), fg = "black")
 
     confirmRoundChoiceButton = Button(upperChoicesFrame, text = "Confirm round choice", font = ("Aptos", 20, "bold"), fg = "black", state = DISABLED, command = lambda: doublingBids())
 
@@ -774,16 +856,19 @@ def barbuGame(): # Second Barbu Function
 
     ### Doubling widgets ###
 
+    currentRoundLabel = Label(doublingFrame, text = "", font = ("Aptos", 15), fg = "black")
+    currentRoundLabel.pack(side = LEFT)
+
     p1Double = IntVar()
     p2Double = IntVar()
     p3Double = IntVar()
     p4Double = IntVar()
 
-    p1DoubleCheckbutton = Checkbutton(doublingFrame, text= "Double " + p1Name + "?", variable = p1Double)
-    p2DoubleCheckbutton = Checkbutton(doublingFrame, text= "Double " + p2Name + "?", variable = p2Double)
-    p3DoubleCheckbutton = Checkbutton(doublingFrame, text= "Double " + p3Name + "?", variable = p3Double)
-    p4DoubleCheckbutton = Checkbutton(doublingFrame, text= "Double " + p4Name + "?", variable = p4Double)
-    
+    p1DoubleCheckbutton = Checkbutton(doublingFrame, text= "Double " + p1Name + "?", variable = p1Double, font = ('Arial', 15), bd = 5)
+    p2DoubleCheckbutton = Checkbutton(doublingFrame, text= "Double " + p2Name + "?", variable = p2Double, font = ('Arial', 15), bd = 5)
+    p3DoubleCheckbutton = Checkbutton(doublingFrame, text= "Double " + p3Name + "?", variable = p3Double, font = ('Arial', 15), bd = 5)
+    p4DoubleCheckbutton = Checkbutton(doublingFrame, text= "Double " + p4Name + "?", variable = p4Double, font = ('Arial', 15), bd = 5)
+
     submitDoublesButton = Button(doublingFrame, text = "Submit doubles", command = lambda: submitDoubles())
 
 
@@ -792,35 +877,35 @@ def barbuGame(): # Second Barbu Function
     ## Trumps ##
 
     player1ScoreTrumpsLabel = Label(player1ScoreTrumpsFrame)
-    player1ScoreTrumpsLabel.config(text = "How many tricks did " + p1Name + " get?", font = ('Arial', 10), bd = 5)
+    player1ScoreTrumpsLabel.config(text = "How many tricks did " + p1Name + " get?", font = ('Arial', 15), bd = 5)
 
     player1ScoreTrumpsEntry = Entry(player1ScoreTrumpsFrame)
-    player1ScoreTrumpsEntry.config(font = ('Arial', 10), bg = 'lightgrey', fg = 'black', bd = 5)
+    player1ScoreTrumpsEntry.config(font = ('Arial', 20), bg = 'lightgrey', fg = 'black', bd = 5)
 
 
     player2ScoreTrumpsLabel = Label(player2ScoreTrumpsFrame)
-    player2ScoreTrumpsLabel.config(text = "How many tricks did " + p2Name + " get?", font = ('Arial', 10), bd = 5)
+    player2ScoreTrumpsLabel.config(text = "How many tricks did " + p2Name + " get?", font = ('Arial', 15), bd = 5)
 
     player2ScoreTrumpsEntry = Entry(player2ScoreTrumpsFrame)
-    player2ScoreTrumpsEntry.config(font = ('Arial', 10), bg = 'lightgrey', fg = 'black', bd = 5)
+    player2ScoreTrumpsEntry.config(font = ('Arial', 20), bg = 'lightgrey', fg = 'black', bd = 5)
 
 
     player3ScoreTrumpsLabel = Label(player3ScoreTrumpsFrame)
-    player3ScoreTrumpsLabel.config(text = "How many tricks did " + p3Name + " get?", font = ('Arial', 10), bd = 5)
+    player3ScoreTrumpsLabel.config(text = "How many tricks did " + p3Name + " get?", font = ('Arial', 15), bd = 5)
 
     player3ScoreTrumpsEntry = Entry(player3ScoreTrumpsFrame)
-    player3ScoreTrumpsEntry.config(font = ('Arial', 10), bg = 'lightgrey', fg = 'black', bd = 5)
+    player3ScoreTrumpsEntry.config(font = ('Arial', 20), bg = 'lightgrey', fg = 'black', bd = 5)
 
 
     player4ScoreTrumpsLabel = Label(player4ScoreTrumpsFrame)
-    player4ScoreTrumpsLabel.config(text = "How many tricks did " + p4Name + " get?", font = ('Arial', 10), bd = 5)
+    player4ScoreTrumpsLabel.config(text = "How many tricks did " + p4Name + " get?", font = ('Arial', 15), bd = 5)
 
     player4ScoreTrumpsEntry = Entry(player4ScoreTrumpsFrame)
-    player4ScoreTrumpsEntry.config(font = ('Arial', 10), bg = 'lightgrey', fg = 'black', bd = 5)
+    player4ScoreTrumpsEntry.config(font = ('Arial', 20), bg = 'lightgrey', fg = 'black', bd = 5)
 
     submitTrumpsScoresButton = Button(scoringTrumpsFrame, 
                                       text = "Submit scores", 
-                                      font = ('Arial', 10), 
+                                      font = ('Arial', 15), 
                                       bg = 'lightgrey', 
                                       fg = 'black', 
                                       bd = 5, 
@@ -850,35 +935,35 @@ def barbuGame(): # Second Barbu Function
     ## Hearts ## 
 
     player1ScoreHeartsLabel = Label(player1ScoreHeartsFrame)
-    player1ScoreHeartsLabel.config(text = "How many points did " + p1Name + " get?", font = ('Arial', 10), bd = 5)
+    player1ScoreHeartsLabel.config(text = "How many points did " + p1Name + " get?", font = ('Arial', 15), bd = 5)
 
     player1ScoreHeartsEntry = Entry(player1ScoreHeartsFrame)
-    player1ScoreHeartsEntry.config(font = ('Arial', 10), bg = 'lightgrey', fg = 'black', bd = 5)
+    player1ScoreHeartsEntry.config(font = ('Arial', 20), bg = 'lightgrey', fg = 'black', bd = 5)
 
     
     player2ScoreHeartsLabel = Label(player2ScoreHeartsFrame)
-    player2ScoreHeartsLabel.config(text = "How many points did " + p2Name + " get?", font = ('Arial', 10), bd = 5)
+    player2ScoreHeartsLabel.config(text = "How many points did " + p2Name + " get?", font = ('Arial', 15), bd = 5)
 
     player2ScoreHeartsEntry = Entry(player2ScoreHeartsFrame)
-    player2ScoreHeartsEntry.config(font = ('Arial', 10), bg = 'lightgrey', fg = 'black', bd = 5)
+    player2ScoreHeartsEntry.config(font = ('Arial', 20), bg = 'lightgrey', fg = 'black', bd = 5)
 
 
     player3ScoreHeartsLabel = Label(player3ScoreHeartsFrame)
-    player3ScoreHeartsLabel.config(text = "How many points did " + p3Name + " get?", font = ('Arial', 10), bd = 5)
+    player3ScoreHeartsLabel.config(text = "How many points did " + p3Name + " get?", font = ('Arial', 15), bd = 5)
 
     player3ScoreHeartsEntry = Entry(player3ScoreHeartsFrame)
-    player3ScoreHeartsEntry.config(font = ('Arial', 10), bg = 'lightgrey', fg = 'black', bd = 5)
+    player3ScoreHeartsEntry.config(font = ('Arial', 20), bg = 'lightgrey', fg = 'black', bd = 5)
 
 
     player4ScoreHeartsLabel = Label(player4ScoreHeartsFrame)
-    player4ScoreHeartsLabel.config(text = "How many points did " + p4Name + " get?", font = ('Arial', 10), bd = 5)
+    player4ScoreHeartsLabel.config(text = "How many points did " + p4Name + " get?", font = ('Arial', 15), bd = 5)
 
     player4ScoreHeartsEntry = Entry(player4ScoreHeartsFrame)
-    player4ScoreHeartsEntry.config(font = ('Arial', 10), bg = 'lightgrey', fg = 'black', bd = 5)
+    player4ScoreHeartsEntry.config(font = ('Arial', 20), bg = 'lightgrey', fg = 'black', bd = 5)
 
     submitHeartsScoresButton = Button(scoringHeartsFrame, 
                                       text = "Submit scores", 
-                                      font = ('Arial', 10), 
+                                      font = ('Arial', 15), 
                                       bg = 'lightgrey', 
                                       fg = 'black', 
                                       bd = 5, 
@@ -922,57 +1007,88 @@ def barbuGame(): # Second Barbu Function
     player1ScorePenultCheckbutton = Checkbutton(player1ScoreNoLastTwoFrame, 
                                                 text = "Did " + p1Name + " get the penultimate trick?", 
                                                 var = p1Penult,
+                                                indicatoron=False,
+                                                image = unchecked,
+                                                selectimage = checked,
+                                                compound = "bottom",
                                                 command = uncheckPenultButtons(1))
-    player1ScorePenultCheckbutton.config(font = ('Arial', 10), bg = 'lightgrey', fg = 'black', bd = 5)
+    player1ScorePenultCheckbutton.config(font = ('Arial', 15), bg = 'lightgrey', fg = 'black', bd = 5)
 
     player1ScoreFinalCheckbutton = Checkbutton(player1ScoreNoLastTwoFrame, 
                                                 text = "Did " + p1Name + " get the final trick?",  
                                                 var = p1Final,
+                                                indicatoron=False,
+                                                image = unchecked,
+                                                selectimage = checked,
+                                                compound = "bottom",
                                                 command = uncheckFinalButtons(1))
-    player1ScoreFinalCheckbutton.config(font = ('Arial', 10), bg = 'lightgrey', fg = 'black', bd = 5)
+    player1ScoreFinalCheckbutton.config(font = ('Arial', 15), bg = 'lightgrey', fg = 'black', bd = 5)
 
 
     player2ScorePenultCheckbutton = Checkbutton(player2ScoreNoLastTwoFrame, 
                                                 text = "Did " + p2Name + " get the penultimate trick?", 
                                                 var = p2Penult,
+                                                indicatoron=False,
+                                                image = unchecked,
+                                                selectimage = checked,
+                                                compound = "bottom",
                                                 command = uncheckPenultButtons(2))
-    player2ScorePenultCheckbutton.config(font = ('Arial', 10), bg = 'lightgrey', fg = 'black', bd = 5)
+    player2ScorePenultCheckbutton.config(font = ('Arial', 15), bg = 'lightgrey', fg = 'black', bd = 5)
 
     player2ScoreFinalCheckbutton = Checkbutton(player2ScoreNoLastTwoFrame, 
                                                 text = "Did " + p2Name + " get the final trick?", 
                                                 var = p2Final,
+                                                indicatoron=False,
+                                                image = unchecked,
+                                                selectimage = checked,
+                                                compound = "bottom",
                                                 command = uncheckFinalButtons(2))
-    player2ScoreFinalCheckbutton.config(font = ('Arial', 10), bg = 'lightgrey', fg = 'black', bd = 5)
+    player2ScoreFinalCheckbutton.config(font = ('Arial', 15), bg = 'lightgrey', fg = 'black', bd = 5)
 
 
     player3ScorePenultCheckbutton = Checkbutton(player3ScoreNoLastTwoFrame, 
                                                 text = "Did " + p3Name + " get the penultimate trick?",  
                                                 var = p3Penult,
+                                                indicatoron=False,
+                                                image = unchecked,
+                                                selectimage = checked,
+                                                compound = "bottom",
                                                 command = uncheckPenultButtons(3))
-    player3ScorePenultCheckbutton.config(font = ('Arial', 10), bg = 'lightgrey', fg = 'black', bd = 5)
+    player3ScorePenultCheckbutton.config(font = ('Arial', 15), bg = 'lightgrey', fg = 'black', bd = 5)
 
     player3ScoreFinalCheckbutton = Checkbutton(player3ScoreNoLastTwoFrame, 
                                                 text = "Did " + p3Name + " get the final trick?", 
                                                 var = p3Final,
-                                                command = uncheckFinalButtons(3))
-    player3ScoreFinalCheckbutton.config(font = ('Arial', 10), bg = 'lightgrey', fg = 'black', bd = 5)
+                                                indicatoron=False,
+                                                image = unchecked,
+                                                selectimage = checked,
+                                                compound = "bottom",                                           command = uncheckFinalButtons(3))
+    player3ScoreFinalCheckbutton.config(font = ('Arial', 15), bg = 'lightgrey', fg = 'black', bd = 5)
 
 
     player4ScorePenultCheckbutton = Checkbutton(player4ScoreNoLastTwoFrame, 
                                                 text = "Did " + p4Name + " get the penultimate trick?", 
                                                 var = p4Penult,
+                                                indicatoron=False,
+                                                image = unchecked,
+                                                selectimage = checked,
+                                                compound = "bottom",
                                                 command = uncheckPenultButtons(4))
-    player4ScorePenultCheckbutton.config(font = ('Arial', 10), bg = 'lightgrey', fg = 'black', bd = 5)
+    player4ScorePenultCheckbutton.config(font = ('Arial', 15), bg = 'lightgrey', fg = 'black', bd = 5)
 
     player4ScoreFinalCheckbutton = Checkbutton(player4ScoreNoLastTwoFrame, 
                                                 text = "Did " + p4Name + " get the final trick?", 
                                                 var = p4Final,
+                                                indicatoron=False,
+                                                image = unchecked,
+                                                selectimage = checked,
+                                                compound = "bottom",
                                                 command = uncheckFinalButtons(4))
-    player4ScoreFinalCheckbutton.config(font = ('Arial', 10), bg = 'lightgrey', fg = 'black', bd = 5)
+    player4ScoreFinalCheckbutton.config(font = ('Arial', 15), bg = 'lightgrey', fg = 'black', bd = 5)
 
     submitNoLastTwoScoresButton = Button(scoringNoLastTwoFrame, 
                                       text = "Submit scores", 
-                                      font = ('Arial', 10), 
+                                      font = ('Arial', 15), 
                                       bg = 'lightgrey', 
                                       fg = 'black', 
                                       bd = 5, 
@@ -1002,35 +1118,35 @@ def barbuGame(): # Second Barbu Function
     ## Misére ##
 
     player1ScoreMiséreLabel = Label(player1ScoreMiséreFrame)
-    player1ScoreMiséreLabel.config(text = "How many tricks did " + p1Name + " get?", font = ('Arial', 10), bd = 5)
+    player1ScoreMiséreLabel.config(text = "How many tricks did " + p1Name + " get?", font = ('Arial', 15), bd = 5)
 
     player1ScoreMiséreEntry = Entry(player1ScoreMiséreFrame)
-    player1ScoreMiséreEntry.config(font = ('Arial', 10), bg = 'lightgrey', fg = 'black', bd = 5)
+    player1ScoreMiséreEntry.config(font = ('Arial', 20), bg = 'lightgrey', fg = 'black', bd = 5)
 
 
     player2ScoreMiséreLabel = Label(player2ScoreMiséreFrame)
-    player2ScoreMiséreLabel.config(text = "How many tricks did " + p2Name + " get?", font = ('Arial', 10), bd = 5)
+    player2ScoreMiséreLabel.config(text = "How many tricks did " + p2Name + " get?", font = ('Arial', 15), bd = 5)
 
     player2ScoreMiséreEntry = Entry(player2ScoreMiséreFrame)
-    player2ScoreMiséreEntry.config(font = ('Arial', 10), bg = 'lightgrey', fg = 'black', bd = 5)
+    player2ScoreMiséreEntry.config(font = ('Arial', 20), bg = 'lightgrey', fg = 'black', bd = 5)
 
 
     player3ScoreMiséreLabel = Label(player3ScoreMiséreFrame)
-    player3ScoreMiséreLabel.config(text = "How many tricks did " + p3Name + " get?", font = ('Arial', 10), bd = 5)
+    player3ScoreMiséreLabel.config(text = "How many tricks did " + p3Name + " get?", font = ('Arial', 15), bd = 5)
 
     player3ScoreMiséreEntry = Entry(player3ScoreMiséreFrame)
-    player3ScoreMiséreEntry.config(font = ('Arial', 10), bg = 'lightgrey', fg = 'black', bd = 5)
+    player3ScoreMiséreEntry.config(font = ('Arial', 20), bg = 'lightgrey', fg = 'black', bd = 5)
 
 
     player4ScoreMiséreLabel = Label(player4ScoreMiséreFrame)
-    player4ScoreMiséreLabel.config(text = "How many tricks did " + p4Name + " get?", font = ('Arial', 10), bd = 5)
+    player4ScoreMiséreLabel.config(text = "How many tricks did " + p4Name + " get?", font = ('Arial', 15), bd = 5)
 
     player4ScoreMiséreEntry = Entry(player4ScoreMiséreFrame)
-    player4ScoreMiséreEntry.config(font = ('Arial', 10), bg = 'lightgrey', fg = 'black', bd = 5)
+    player4ScoreMiséreEntry.config(font = ('Arial', 20), bg = 'lightgrey', fg = 'black', bd = 5)
 
     submitMiséreScoresButton = Button(scoringMiséreFrame, 
                                       text = "Submit scores", 
-                                      font = ('Arial', 10), 
+                                      font = ('Arial', 15), 
                                       bg = 'lightgrey', 
                                       fg = 'black', 
                                       bd = 5, 
@@ -1060,35 +1176,35 @@ def barbuGame(): # Second Barbu Function
     ## Queens ##
 
     player1ScoreQueensLabel = Label(player1ScoreQueensFrame)
-    player1ScoreQueensLabel.config(text = "How many queens did " + p1Name + " get?", font = ('Arial', 10), bd = 5)
+    player1ScoreQueensLabel.config(text = "How many queens did " + p1Name + " get?", font = ('Arial', 15), bd = 5)
 
     player1ScoreQueensEntry = Entry(player1ScoreQueensFrame)
-    player1ScoreQueensEntry.config(font = ('Arial', 10), bg = 'lightgrey', fg = 'black', bd = 5)
+    player1ScoreQueensEntry.config(font = ('Arial', 20), bg = 'lightgrey', fg = 'black', bd = 5)
 
 
     player2ScoreQueensLabel = Label(player2ScoreQueensFrame)
-    player2ScoreQueensLabel.config(text = "How many queens did " + p2Name + " get?", font = ('Arial', 10), bd = 5)
+    player2ScoreQueensLabel.config(text = "How many queens did " + p2Name + " get?", font = ('Arial', 15), bd = 5)
 
     player2ScoreQueensEntry = Entry(player2ScoreQueensFrame)
-    player2ScoreQueensEntry.config(font = ('Arial', 10), bg = 'lightgrey', fg = 'black', bd = 5)
+    player2ScoreQueensEntry.config(font = ('Arial', 20), bg = 'lightgrey', fg = 'black', bd = 5)
 
 
     player3ScoreQueensLabel = Label(player3ScoreQueensFrame)
-    player3ScoreQueensLabel.config(text = "How many queens did " + p3Name + " get?", font = ('Arial', 10), bd = 5)
+    player3ScoreQueensLabel.config(text = "How many queens did " + p3Name + " get?", font = ('Arial', 15), bd = 5)
 
     player3ScoreQueensEntry = Entry(player3ScoreQueensFrame)
-    player3ScoreQueensEntry.config(font = ('Arial', 10), bg = 'lightgrey', fg = 'black', bd = 5)
+    player3ScoreQueensEntry.config(font = ('Arial', 20), bg = 'lightgrey', fg = 'black', bd = 5)
 
 
     player4ScoreQueensLabel = Label(player4ScoreQueensFrame)
-    player4ScoreQueensLabel.config(text = "How many queens did " + p4Name + " get?", font = ('Arial', 10), bd = 5)
+    player4ScoreQueensLabel.config(text = "How many queens did " + p4Name + " get?", font = ('Arial', 15), bd = 5)
 
     player4ScoreQueensEntry = Entry(player4ScoreQueensFrame)
-    player4ScoreQueensEntry.config(font = ('Arial', 10), bg = 'lightgrey', fg = 'black', bd = 5)
+    player4ScoreQueensEntry.config(font = ('Arial', 20), bg = 'lightgrey', fg = 'black', bd = 5)
 
     submitQueensScoresButton = Button(scoringQueensFrame, 
                                       text = "Submit scores", 
-                                      font = ('Arial', 10), 
+                                      font = ('Arial', 15), 
                                       bg = 'lightgrey', 
                                       fg = 'black', 
                                       bd = 5, 
@@ -1127,33 +1243,49 @@ def barbuGame(): # Second Barbu Function
     player1ScoreKingCheckbutton = Checkbutton(player1ScoreKingOfHeartsFrame, 
                                                 text = "Did " + p1Name + " get the king of hearts?",  
                                                 var = p1King,
+                                                indicatoron=False,
+                                                image = unchecked,
+                                                selectimage = checked,
+                                                compound = "bottom",
                                                 command = uncheckKingButtons(1))
-    player1ScoreKingCheckbutton.config(font = ('Arial', 10), bg = 'lightgrey', fg = 'black', bd = 5)
+    player1ScoreKingCheckbutton.config(font = ('Arial', 15), bg = 'lightgrey', fg = 'black', bd = 5)
 
 
     player2ScoreKingCheckbutton = Checkbutton(player2ScoreKingOfHeartsFrame, 
                                                 text = "Did " + p2Name + " get the king of hearts?", 
                                                 var = p2King,
+                                                indicatoron=False,
+                                                image = unchecked,
+                                                selectimage = checked,
+                                                compound = "bottom",
                                                 command = uncheckKingButtons(2))
-    player2ScoreKingCheckbutton.config(font = ('Arial', 10), bg = 'lightgrey', fg = 'black', bd = 5)
+    player2ScoreKingCheckbutton.config(font = ('Arial', 15), bg = 'lightgrey', fg = 'black', bd = 5)
 
 
     player3ScoreKingCheckbutton = Checkbutton(player3ScoreKingOfHeartsFrame, 
                                                 text = "Did " + p3Name + " get the king of hearts?", 
                                                 var = p3King,
+                                                indicatoron=False,
+                                                image = unchecked,
+                                                selectimage = checked,
+                                                compound = "bottom",
                                                 command = uncheckKingButtons(3))
-    player3ScoreKingCheckbutton.config(font = ('Arial', 10), bg = 'lightgrey', fg = 'black', bd = 5)
+    player3ScoreKingCheckbutton.config(font = ('Arial', 15), bg = 'lightgrey', fg = 'black', bd = 5)
 
 
     player4ScoreKingCheckbutton = Checkbutton(player4ScoreKingOfHeartsFrame, 
                                                 text = "Did " + p4Name + " get the king of hearts?", 
                                                 var = p4King,
+                                                indicatoron=False,
+                                                image = unchecked,
+                                                selectimage = checked,
+                                                compound = "bottom",
                                                 command = uncheckKingButtons(4))
-    player4ScoreKingCheckbutton.config(font = ('Arial', 10), bg = 'lightgrey', fg = 'black', bd = 5)
+    player4ScoreKingCheckbutton.config(font = ('Arial', 15), bg = 'lightgrey', fg = 'black', bd = 5)
 
     submitKingOfHeartsScoresButton = Button(scoringKingOfHeartsFrame, 
                                       text = "Submit scores", 
-                                      font = ('Arial', 10), 
+                                      font = ('Arial', 15), 
                                       bg = 'lightgrey', 
                                       fg = 'black', 
                                       bd = 5, 
@@ -1178,11 +1310,9 @@ def barbuGame(): # Second Barbu Function
 
     ### End of game widgets ###
 
-    finalScores = [playerObjects[0].score, playerObjects[1].score, playerObjects[2].score, playerObjects[3].score]
-    winnerIndex = finalScores.index(max(finalScores))
+    winnerIndex = findWinnerIndex()
     winner = players[winnerIndex]
-    winnerScore = finalScores[winnerIndex]
-
+    winnerScore = playerObjects[winnerIndex].score
 
     congratulationsLabel = Label(endBarbuGameFrame, 
                                  text = "Congratulations " + winner + ", you won this game of Barbu with a score of " + str(winnerScore) + "!",
